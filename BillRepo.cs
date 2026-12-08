@@ -1,49 +1,90 @@
-﻿using System;
+﻿using Microsoft.Data.SqlClient;
+using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace LabManagement.Bill.Repo
-{ 
+{
     public class BillRepo
-        {
-            private readonly string filePath = "bills.txt";
+    {
+        private string connectionString =
+        @"Data Source=DESKTOP-EATSUJ8;Initial Catalog=LabManagement;Integrated Security=True;Encrypt=True;TrustServerCertificate=True";
 
-            public void SaveInFile(BillModel bill)
+        public int SaveInFile(BillModel bill)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
             {
-                using (StreamWriter stream = new StreamWriter(filePath, true))
+                string query = @"INSERT INTO Bill
+        (Bill_ID, Patient_ID, PatientName, TotalAmount)
+        VALUES
+        (@Bill_ID, @Patient_ID, @PatientName, @TotalAmount)";
+
+                SqlCommand cmd = new SqlCommand(query, con);
+
+                cmd.Parameters.AddWithValue("@Bill_ID", bill.GetBill_ID());
+                cmd.Parameters.AddWithValue("@Patient_ID", bill.GetPatient_ID());
+                cmd.Parameters.AddWithValue("@PatientName", bill.GetPatientName());
+                cmd.Parameters.AddWithValue("@TotalAmount", bill.GetTotalAmount());
+
+                con.Open();
+
+                cmd.ExecuteNonQuery();
+
+                return bill.GetBill_ID();
+            }
+        }
+
+        public List<string> GetAllBillsFromFile()
+        {
+            List<string> bills = new List<string>();
+
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string query = "SELECT * FROM Bill";
+
+                SqlCommand cmd = new SqlCommand(query, con);
+
+                con.Open();
+
+                SqlDataReader reader = cmd.ExecuteReader();
+
+                while (reader.Read())
                 {
-                    stream.WriteLine(
-                        $"{bill.GetBill_ID()}," +
-                        $"{bill.GetPatient_ID()}," +
-                        $"{bill.GetPatientName()}," +
-                        $"{bill.GetTotalAmount()}"
+                    bills.Add(
+                        reader["Bill_ID"] + "," +
+                        reader["Patient_ID"] + "," +
+                        reader["PatientName"] + "," +
+                        reader["TotalAmount"]
                     );
                 }
             }
 
-            public List<string> GetAllBillsFromFile()
+            return bills;
+        }
+        public int GetNextBillID()
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
             {
-                List<string> bills = new List<string>();
+                string query = "SELECT ISNULL(MAX(Bill_ID), 0) + 1 FROM Bill";
 
-                if (!File.Exists(filePath))
-                {
-                    return bills;
-                }
+                SqlCommand cmd = new SqlCommand(query, con);
 
-                using (StreamReader reader = new StreamReader(filePath))
-                {
-                    string line="";
+                con.Open();
 
-                    while ((line = reader.ReadLine()) != null)
-                    {
-                        bills.Add(line);
-                    }
-                }
-
-                return bills;
+                return Convert.ToInt32(cmd.ExecuteScalar());
             }
         }
+        public void DeleteBill(int billID)
+        {
+            using (SqlConnection con = new SqlConnection(connectionString))
+            {
+                string query = "DELETE FROM Bill WHERE Bill_ID = @Bill_ID";
+
+                SqlCommand cmd = new SqlCommand(query, con);
+                cmd.Parameters.AddWithValue("@Bill_ID", billID);
+
+                con.Open();
+                cmd.ExecuteNonQuery();
+            }
+        }
+    }
 }

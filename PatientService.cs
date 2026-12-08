@@ -1,11 +1,6 @@
 ﻿using LabManagement.Patient.Repo;
-using LabManagement.Patient.Services;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
-using System.Threading.Tasks;
 
 namespace LabManagement.Patient.Services
 {
@@ -26,14 +21,14 @@ namespace LabManagement.Patient.Services
                 return false;
             }
 
-            repo.SaveInFile(patient);
+            repo.AddPatient(patient);
             return true;
         }
 
         // Search Patient By ID
         public PatientModel GetPatientById(int patient_id)
         {
-            List<PatientModel> patients = repo.GetPatientsFromFile();
+            List<PatientModel> patients = repo.GetAllPatients();
 
             foreach (PatientModel patient in patients)
             {
@@ -89,68 +84,86 @@ namespace LabManagement.Patient.Services
                 if (patients[i].GetPatient_ID() == patient_id)
                 {
                     patients.RemoveAt(i);
-
                     repo.SaveAllDataIntoFile(patients);
-
                     return true;
                 }
             }
 
             return false;
         }
-        // new embeded code 
-        // view patient by name 
-        public PatientModel GetPatientByName(string name)
+
+        // Partial Search By Name
+        public List<PatientModel> GetPatientByName(string name)
         {
             List<PatientModel> patients = repo.GetPatientsFromFile();
+            List<PatientModel> result = new List<PatientModel>();
 
             foreach (PatientModel patient in patients)
             {
-                if (patient.GetName() == name)
-                {
-                    return patient;
-                }
-            }
+                string patientName = patient.GetName();
 
-            return null;
-        }
-        
-        public PatientModel Searchbycategory(string medicalhistory)
-        {
-            List<PatientModel> patients = repo.GetPatientsFromFile();
-            foreach (PatientModel patient in patients)
-            {
-                if (PatientModel.GetMedicalHistory() == medicalhistory)
+                if (name.Length <= patientName.Length)
                 {
-                    return patient;
-                }
-
-            }
-            return null;
-        }
-        public List<PatientModel> SortAllPatients(int age)
-        {
-            List<PatientModel> patients = repo.GetPatientsFromFile();
-            foreach (PatientModel patient in patients)
-            {
-                for (int i = 0; i < patients.Count; i++)
-                {
-                    for (int j = 0; j = patient - i - 1; j++)
+                    for (int i = 0; i <= patientName.Length - name.Length; i++)
                     {
-                        if (patient[i]>= patient[j])
+                        int j;
+
+                        for (j = 0; j < name.Length; j++)
                         {
-                            continue;
+                            if (patientName[i + j] != name[j])
+                            {
+                                break;
+                            }
                         }
-                        int temp = 0;
-                        patient[temp] = patient[i];
-                        patient[i] = patient[j];
-                        patient[j] = patienttemp[i];
+
+                        if (j == name.Length)
+                        {
+                            result.Add(patient);
+                            break;
+                        }
                     }
                 }
-
-                return patient[0] && patient[count - 1];
             }
-            return null;
+
+            return result;
+        }
+
+        // Search Patient By Category
+        public List<PatientModel> Searchbycategory(string medicalhistory)
+        {
+            List<PatientModel> patients = repo.GetPatientsFromFile();
+            List<PatientModel> result = new List<PatientModel>();
+
+            foreach (PatientModel patient in patients)
+            {
+                if (patient.GetMedicalHistory() == medicalhistory)
+                {
+                    result.Add(patient);
+                }
+            }
+
+            return result;
+        }
+
+        // Sort Patients By Age (Ascending)
+        public List<PatientModel> SortAllPatients()
+        {
+            List<PatientModel> patients = repo.GetPatientsFromFile();
+
+            for (int i = 0; i < patients.Count - 1; i++)
+            {
+                for (int j = 0; j < patients.Count - i - 1; j++)
+                {
+                    if (patients[j].GetAge() > patients[j + 1].GetAge())
+                    {
+                        PatientModel temp = patients[j];
+                        patients[j] = patients[j + 1];
+                        patients[j + 1] = temp;
+                    }
+                }
+            }
+
+            return patients;
         }
     }
 }

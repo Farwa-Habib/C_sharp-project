@@ -8,8 +8,8 @@ namespace LabManagement.LabTechnician
         public class LabTechnicianModel
         {
             private int Technician_ID;
-            private string Name;
-            private string Password;
+            private string Name="";
+            private string Password="";
 
             public LabTechnicianModel()
             {

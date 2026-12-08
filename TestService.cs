@@ -89,33 +89,31 @@ namespace LabManagement.Test
                 {
                     if (test.GetTest_ID() == test_id)
                     {
-                        test.SetTestName(updatedTest.GetTestName());
-                        test.SetPrice(updatedTest.GetPrice());
+                    test.SetTestName(updatedTest.GetTestName());
+                    test.SetDescription(updatedTest.GetDescription());
+                    test.SetPrice(updatedTest.GetPrice());
 
-                        repo.SaveAllDataIntoFile(tests);
-                        return true;
+                    repo.SaveAllDataIntoFile(tests);
+                    return true;
                     }
                 }
 
                 return false;
             }
 
-            public bool DeleteTest(int test_id)
+        public bool DeleteTest(int test_id)
+        {
+            TestModel test = GetTestById(test_id);
+
+            if (test == null)
             {
-                List<TestModel> tests = repo.GetTestsFromFile();
-
-                for (int i = 0; i < tests.Count; i++)
-                {
-                    if (tests[i].GetTest_ID() == test_id)
-                    {
-                        tests.RemoveAt(i);
-                        repo.SaveAllDataIntoFile(tests);
-                        return true;
-                    }
-                }
-
                 return false;
             }
+
+            repo.DeleteTest(test_id);
+            return true;
+        }
+
         public bool PatientExists(int patient_id)
         {
             return patientService.GetPatientById(patient_id) != null;
